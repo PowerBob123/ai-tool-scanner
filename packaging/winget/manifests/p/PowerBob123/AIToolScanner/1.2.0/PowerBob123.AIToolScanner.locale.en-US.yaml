@@ -1,0 +1,16 @@
+PackageIdentifier: PowerBob123.AIToolScanner
+PackageVersion: 1.2.0
+PackageLocale: en-US
+Publisher: PowerBob123
+PackageName: AI Tool Scanner
+License: MIT
+ShortDescription: Scanner of installed AI tools (GUI + CLI) for Windows with safe uninstall
+Moniker: ai-tool-scanner
+Tags:
+  - ai
+  - scanner
+  - tools
+  - cli
+ReleaseNotesUrl: https://github.com/PowerBob123/ai-tool-scanner/releases/tag/v1.2.0
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

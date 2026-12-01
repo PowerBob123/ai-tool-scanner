@@ -134,6 +134,7 @@ class App:
 
         self.tree.tag_configure("found", background="#e3f4e3")
         self.tree.tag_configure("missing", background="#f4f4f4")
+        self.tree.bind("<Double-1>", self._on_tree_double_click)
 
         # Нижняя панель — сводка
         bottom = ttk.Frame(self.root, padding=(10, 4, 10, 8))
@@ -320,6 +321,66 @@ class App:
         rows.sort(key=lambda x: x[0].lower(), reverse=state["reverse"])
         for idx, (_val, k) in enumerate(rows):
             self.tree.move(k, "", idx)
+
+    # ------------------------------------------------------------------
+    # Детальная карточка
+    # ------------------------------------------------------------------
+    def _on_tree_double_click(self, _event):
+        sel = self.tree.selection()
+        if not sel:
+            return
+        r = self._item_map.get(sel[0])
+        if r:
+            self._show_detail(r)
+
+    def _show_detail(self, r):
+        dlg = tk.Toplevel(self.root)
+        dlg.title(r["name"])
+        dlg.geometry("720x560")
+        dlg.transient(self.root)
+        dlg.grab_set()
+
+        header = ttk.Frame(dlg, padding=12)
+        header.pack(fill="x")
+        ttk.Label(header, text=r["name"], font=("Segoe UI", 13, "bold")).pack(anchor="w")
+
+        meta = KIND_LABELS.get(r.get("kind"), r.get("kind", ""))
+        cat = catalog.get_categories().get(r.get("category", ""), "")
+        if cat:
+            meta += f" · {cat}"
+        if r.get("vendor"):
+            meta = f"{r['vendor']} · {meta}"
+        ttk.Label(header, text=meta).pack(anchor="w")
+        if r.get("version"):
+            ttk.Label(header, text=f"Версия: {r['version']}").pack(anchor="w")
+        if r.get("size"):
+            ttk.Label(header, text=f"Размер: {r['size']}").pack(anchor="w")
+
+        body = ttk.Frame(dlg, padding=(12, 0, 12, 0))
+        body.pack(fill="both", expand=True)
+        txt = tk.Text(body, wrap="word")
+        vsb = ttk.Scrollbar(body, orient="vertical", command=txt.yview)
+        txt.configure(yscrollcommand=vsb.set)
+        txt.pack(side="left", fill="both", expand=True)
+        vsb.pack(side="right", fill="y")
+        txt.tag_configure("h", font=("Segoe UI", 10, "bold"))
+
+        txt.insert("end", f"Статус: {'НАЙДЕН' if r['found'] else 'не найден'}\n")
+        if r.get("evidence"):
+            txt.insert("end", "\nОбнаружено по:\n", "h")
+            for e in r["evidence"]:
+                txt.insert("end", f"  • {e}\n")
+        if r.get("note"):
+            txt.insert("end", f"\nПримечание: {r['note']}\n")
+        if r["found"] and self.facts:
+            plan = uninstall.build_plan(r, self.facts)
+            txt.insert("end", "\nПлан удаления:\n", "h")
+            txt.insert("end", uninstall.describe_plan(plan) + "\n")
+        txt.configure(state="disabled")
+
+        btns = ttk.Frame(dlg, padding=12)
+        btns.pack(fill="x")
+        ttk.Button(btns, text="Закрыть", command=dlg.destroy).pack(side="right")
 
     # ------------------------------------------------------------------
     # Удаление

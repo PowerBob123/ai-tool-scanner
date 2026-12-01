@@ -1,0 +1,22 @@
+{
+    "version": "1.2.0",
+    "description": "Scanner of installed AI tools (GUI + CLI) for Windows with safe uninstall",
+    "homepage": "https://github.com/PowerBob123/ai-tool-scanner",
+    "license": "MIT",
+    "url": "https://github.com/PowerBob123/ai-tool-scanner/releases/download/v1.2.0/AI-Tool-Scanner.exe",
+    "hash": "sha256:TODO_SHA256",
+    "bin": "AI-Tool-Scanner.exe",
+    "shortcuts": [
+        ["AI-Tool-Scanner.exe", "AI Tool Scanner"]
+    ],
+    "checkver": {
+        "github": "https://github.com/PowerBob123/ai-tool-scanner"
+    },
+    "autoupdate": {
+        "url": "https://github.com/PowerBob123/ai-tool-scanner/releases/download/v$version/AI-Tool-Scanner.exe",
+        "hash": {
+            "url": "$url.sha256",
+            "regex": "$sha256"
+        }
+    }
+}

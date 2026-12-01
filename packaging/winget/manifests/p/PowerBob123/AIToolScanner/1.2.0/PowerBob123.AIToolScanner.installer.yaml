@@ -1,0 +1,9 @@
+PackageIdentifier: PowerBob123.AIToolScanner
+PackageVersion: 1.2.0
+InstallerType: portable
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/PowerBob123/ai-tool-scanner/releases/download/v1.2.0/AI-Tool-Scanner.exe
+    InstallerSha256: TODO_SHA256
+ManifestType: installer
+ManifestVersion: 1.6.0

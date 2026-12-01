@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>ai-tool-scanner</id>
+    <version>1.2.0</version>
+    <title>AI Tool Scanner</title>
+    <authors>PowerBob123</authors>
+    <projectUrl>https://github.com/PowerBob123/ai-tool-scanner</projectUrl>
+    <projectSourceUrl>https://github.com/PowerBob123/ai-tool-scanner</projectSourceUrl>
+    <docsUrl>https://github.com/PowerBob123/ai-tool-scanner#readme</docsUrl>
+    <licenseUrl>https://github.com/PowerBob123/ai-tool-scanner/blob/main/LICENSE</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <description>Scanner of installed AI tools (GUI + CLI) for Windows. Finds Codex, Gemini CLI, Claude Code, Qwen, Ollama, Cursor, ChatGPT and ~60 more, shows them in a GUI, and safely uninstalls them with leftover cleanup.</description>
+    <summary>Find and safely uninstall AI tools on Windows.</summary>
+    <tags>ai scanner tools cli gui admin</tags>
+    <copyright>2026 PowerBob123</copyright>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>

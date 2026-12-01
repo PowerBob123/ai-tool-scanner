@@ -32,6 +32,17 @@ jobs:
       - name: Build single-file EXE
         run: pyinstaller --onefile --windowed --clean --icon assets/icon.ico --name AI-Tool-Scanner main.py
 
+      # --- Необязательная подпись кода (убрать комментарий, когда появится сертификат) ---
+      # Требует секреты: CODE_SIGN_PFX_BASE64 (pfx в base64) и CODE_SIGN_PFX_PASSWORD.
+      # - name: Sign EXE
+      #   env:
+      #     PFX_BASE64: ${{ secrets.CODE_SIGN_PFX_BASE64 }}
+      #     PFX_PASSWORD: ${{ secrets.CODE_SIGN_PFX_PASSWORD }}
+      #   shell: pwsh
+      #   run: |
+      #     [IO.File]::WriteAllBytes("cert.pfx", [Convert]::FromBase64String($env:PFX_BASE64))
+      #     signtool sign /f cert.pfx /p "$env:PFX_PASSWORD" /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 dist/AI-Tool-Scanner.exe
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:

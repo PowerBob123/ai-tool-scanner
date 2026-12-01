@@ -26,6 +26,7 @@ their leftovers (config, cache, shortcuts).
 - 🔄 **Auto-updating catalog** — the tool list is fetched from the repo, so new tools appear without reinstalling.
 - 🏷️ Reads CLI tool versions.
 - 🔎 Filter, sorting, a "found only" mode, and a **size** column.
+- 🖱️ **Double-click a tool** for a detail card: evidence, version, size, and the exact uninstall plan.
 - 🧹 **Safe uninstall** with a preview, disk-usage estimate, and moving leftovers
   to the Recycle Bin.
 - 📄 Exports reports to **TXT**, **JSON** and **HTML**.
@@ -97,6 +98,7 @@ For every tool in the [catalog](catalog.py), these sources are checked:
 | [`run.bat`](run.bat) | One-click launcher |
 | [`tests/`](tests) | Unit tests |
 | [`assets/`](assets) | Icons |
+| [`packaging/`](packaging) | Scoop / Chocolatey / winget manifests |
 | [`docs/banner.png`](docs/banner.png) | Banner |
 
 ## ➕ Add your own tool
