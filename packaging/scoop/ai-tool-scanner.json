@@ -4,7 +4,7 @@
     "homepage": "https://github.com/PowerBob123/ai-tool-scanner",
     "license": "MIT",
     "url": "https://github.com/PowerBob123/ai-tool-scanner/releases/download/v1.2.0/AI-Tool-Scanner.exe",
-    "hash": "sha256:TODO_SHA256",
+    "hash": "sha256:b83c20321b02e541b147066d7866a3fef3c32eb6398b2f5b268010a8b9cc7247",
     "bin": "AI-Tool-Scanner.exe",
     "shortcuts": [
         ["AI-Tool-Scanner.exe", "AI Tool Scanner"]

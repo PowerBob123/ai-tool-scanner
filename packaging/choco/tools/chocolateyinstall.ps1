@@ -6,7 +6,7 @@ $exePath = Join-Path $toolsDir 'AI-Tool-Scanner.exe'
 $packageArgs = @{
     packageName   = 'ai-tool-scanner'
     url           = 'https://github.com/PowerBob123/ai-tool-scanner/releases/download/v1.2.0/AI-Tool-Scanner.exe'
-    checksum      = 'TODO_SHA256'
+    checksum      = 'b83c20321b02e541b147066d7866a3fef3c32eb6398b2f5b268010a8b9cc7247'
     checksumType  = 'sha256'
     FileFullPath  = $exePath
 }
