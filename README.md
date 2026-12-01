@@ -22,11 +22,14 @@ their leftovers (config, cache, shortcuts).
 - 🧭 **8 detection sources**: `PATH`, npm, pip/pipx, `winget`/`scoop`/`chocolatey`,
   the Windows uninstall registry, Start Menu shortcuts, MSIX/Store apps and
   VS Code extensions.
+- 🧠 Detects **local Ollama models** (`ollama list`) and can remove them with `ollama rm`.
+- 🔄 **Auto-updating catalog** — the tool list is fetched from the repo, so new tools appear without reinstalling.
 - 🏷️ Reads CLI tool versions.
-- 🔎 Filter, sorting and a "found only" mode.
+- 🔎 Filter, sorting, a "found only" mode, and a **size** column.
 - 🧹 **Safe uninstall** with a preview, disk-usage estimate, and moving leftovers
   to the Recycle Bin.
 - 📄 Exports reports to **TXT**, **JSON** and **HTML**.
+- 💻 **CLI mode** for automation: `python main.py --cli --json`.
 
 ## 🚀 Quick start
 
@@ -39,6 +42,14 @@ python main.py
 ```
 
 Or double-click `run.bat`.
+
+### Command line
+
+```bat
+python main.py --cli             # text report
+python main.py --cli --json      # JSON report
+python main.py --cli --found-only
+```
 
 ## 🔎 How detection works
 
@@ -77,11 +88,15 @@ For every tool in the [catalog](catalog.py), these sources are checked:
 
 | File | Purpose |
 |------|---------|
-| [`main.py`](main.py) | GUI (Tkinter) |
+| [`main.py`](main.py) | GUI (Tkinter) + CLI mode |
 | [`scanner.py`](scanner.py) | Detection engine |
 | [`uninstall.py`](uninstall.py) | Safe uninstall + Recycle Bin + size |
-| [`catalog.py`](catalog.py) | Tool catalog and detection rules |
+| [`updater.py`](updater.py) | Auto-updating catalog |
+| [`catalog.py`](catalog.py) | Built-in tool catalog and detection rules |
+| [`catalog.json`](catalog.json) | Remote catalog (fetched by the app) |
 | [`run.bat`](run.bat) | One-click launcher |
+| [`tests/`](tests) | Unit tests |
+| [`assets/`](assets) | Icons |
 | [`docs/banner.png`](docs/banner.png) | Banner |
 
 ## ➕ Add your own tool

@@ -25,7 +25,7 @@ import shutil
 import subprocess
 import sys
 
-from catalog import EXTRA_CLEANUP, TOOLS
+import catalog
 from scanner import expand_path, run_capture
 
 # --- Флаги SHFileOperationW -------------------------------------------
@@ -174,7 +174,7 @@ def _split_cmd(s):
 
 
 def _tool_by_name(name):
-    for t in TOOLS:
+    for t in catalog.get_tools():
         if t["name"] == name:
             return t
     return None
@@ -194,6 +194,12 @@ def build_plan(result, facts):
     methods = []
     paths = []
     warnings = []
+
+    # Локальная модель Ollama — отдельная ветка
+    model = result.get("ollama_model")
+    if model:
+        methods.append({"label": f"ollama rm {model}", "command": ["ollama", "rm", model]})
+        return {"methods": methods, "paths": paths, "warnings": warnings}
 
     if tool is None:
         return {"methods": methods, "paths": paths, "warnings": ["инструмент не найден в каталоге"]}
@@ -235,6 +241,15 @@ def build_plan(result, facts):
                 "label": f"pipx uninstall {app}",
                 "command": ["pipx", "uninstall", app],
             })
+
+    uv_text = facts.get("uv", "")
+    for exe in tool.get("exes") or []:
+        if exe and exe.lower() in uv_text:
+            methods.append({
+                "label": f"uv tool uninstall {exe}",
+                "command": ["uv", "tool", "uninstall", exe],
+            })
+            break
 
     scoop = facts.get("scoop", "")
     for app in tool.get("scoop") or []:
@@ -300,7 +315,7 @@ def build_plan(result, facts):
                 add_path(d, "установка")
                 break
 
-    for extra in EXTRA_CLEANUP.get(tool.get("name", ""), []):
+    for extra in catalog.get_extra_cleanup().get(tool.get("name", ""), []):
         add_path(expand_path(extra), "кэш/данные")
 
     for needle in tool.get("startmenu") or []:

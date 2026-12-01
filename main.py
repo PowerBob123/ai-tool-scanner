@@ -8,13 +8,15 @@
 import datetime
 import json
 import queue
+import sys
 import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 import scanner
 import uninstall
-from catalog import CATEGORIES
+import updater
+import catalog
 
 KIND_LABELS = {
     "gui": "GUI",
@@ -30,6 +32,7 @@ CATEGORY_ORDER = [
     "image",
     "cloud",
     "lib",
+    "models",
 ]
 
 
@@ -47,6 +50,18 @@ class App:
         self._item_map = {}
 
         self._build_ui()
+        self._set_icon()
+
+    def _set_icon(self):
+        """Устанавливает иконку окна (встроенный PNG)."""
+        try:
+            from icon_b64 import ICON_B64
+
+            img = tk.PhotoImage(data=ICON_B64)
+            self.root.iconphoto(True, img)
+            self._icon_img = img  # удерживаем ссылку
+        except Exception:
+            pass
 
     # ------------------------------------------------------------------
     # UI
@@ -60,6 +75,8 @@ class App:
         self.btn_scan.pack(side="left")
 
         ttk.Button(top, text="Удалить…", command=self.delete_selected).pack(side="left", padx=(8, 0))
+
+        ttk.Button(top, text="Обновить каталог", command=self.update_catalog).pack(side="left", padx=(8, 0))
 
         ttk.Button(top, text="Экспорт TXT", command=lambda: self.export("txt")).pack(
             side="left", padx=(8, 0)
@@ -95,16 +112,17 @@ class App:
         table_frame = ttk.Frame(self.root, padding=(10, 4, 10, 4))
         table_frame.pack(fill="both", expand=True)
 
-        columns = ("status", "name", "kind", "version", "evidence")
+        columns = ("status", "name", "kind", "version", "size", "evidence")
         self.tree = ttk.Treeview(table_frame, columns=columns, show="headings", selectmode="extended")
         headings = {
             "status": "Статус",
             "name": "Инструмент",
             "kind": "Тип",
             "version": "Версия",
+            "size": "Размер",
             "evidence": "Где найдено",
         }
-        widths = {"status": 90, "name": 210, "kind": 90, "version": 150, "evidence": 500}
+        widths = {"status": 90, "name": 210, "kind": 90, "version": 150, "size": 90, "evidence": 460}
         for col in columns:
             self.tree.heading(col, text=headings[col], command=lambda c=col: self.sort_by(c))
             self.tree.column(col, width=widths[col], minwidth=40, stretch=(col == "evidence"))
@@ -128,6 +146,32 @@ class App:
     # ------------------------------------------------------------------
     # Сканирование
     # ------------------------------------------------------------------
+    def update_catalog(self):
+        """Скачивает свежий каталог инструментов с GitHub (в фоне)."""
+        self.status_var.set("Проверка обновления каталога…")
+        q = queue.Queue()
+
+        def worker():
+            ok, msg = updater.update_catalog()
+            q.put((ok, msg))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+        def poll():
+            try:
+                ok, msg = q.get_nowait()
+                self.status_var.set(msg)
+                if ok and "обновлён" in msg:
+                    messagebox.showinfo("Каталог", msg + "\n\nНажмите «Сканировать», чтобы применить новый список.")
+                else:
+                    messagebox.showinfo("Каталог", msg)
+                return
+            except queue.Empty:
+                pass
+            self.root.after(150, poll)
+
+        poll()
+
     def start_scan(self):
         if self.scanning:
             return
@@ -195,10 +239,38 @@ class App:
             f"npm — {len(facts.get('npm', []))}, pip — {len(facts.get('pip', []))}."
         )
         self.refresh_table()
+        self._compute_sizes()
 
-    # ------------------------------------------------------------------
-    # Отображение
-    # ------------------------------------------------------------------
+    def _compute_sizes(self):
+        """В фоне считает размер найденных инструментов и обновляет колонку «Размер»."""
+        q = queue.Queue()
+
+        def worker():
+            for r in self.results:
+                if not r["found"]:
+                    r["size"] = ""
+                    continue
+                try:
+                    plan = uninstall.build_plan(r, self.facts)
+                    total = sum(uninstall.path_size(p["path"]) for p in plan["paths"])
+                    r["size"] = uninstall.human_size(total) if total else ""
+                except Exception:
+                    r["size"] = ""
+            q.put(True)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+        def poll():
+            try:
+                q.get_nowait()
+                self.refresh_table()
+                return
+            except queue.Empty:
+                pass
+            self.root.after(200, poll)
+
+        poll()
+
     def refresh_table(self):
         self.tree.delete(*self.tree.get_children())
         self._item_map = {}
@@ -210,7 +282,7 @@ class App:
             if needle:
                 hay = " ".join([
                     r["name"], r.get("vendor", ""), r.get("version", ""),
-                    " ".join(r.get("evidence", [])), CATEGORIES.get(r.get("category", ""), ""),
+                    " ".join(r.get("evidence", [])), catalog.get_categories().get(r.get("category", ""), ""),
                 ]).lower()
                 if needle not in hay:
                     continue
@@ -228,6 +300,7 @@ class App:
                     r["name"],
                     KIND_LABELS.get(r.get("kind"), r.get("kind", "")),
                     r.get("version", ""),
+                    r.get("size", ""),
                     evidence,
                 ),
                 tags=("found" if r["found"] else "missing",),
@@ -486,7 +559,7 @@ class App:
             if not group:
                 continue
             lines.append("")
-            lines.append(f"[{CATEGORIES[cat]}]")
+            lines.append(f"[{catalog.get_categories()[cat]}]")
             for r in group:
                 line = f"  • {r['name']}"
                 if r.get("vendor"):
@@ -533,7 +606,7 @@ class App:
             group = [r for r in found if r["category"] == cat]
             if not group:
                 continue
-            rows.append(f'<h2>{CATEGORIES[cat]}</h2><table>')
+            rows.append(f'<h2>{catalog.get_categories()[cat]}</h2><table>')
             rows.append(
                 "<tr><th>Инструмент</th><th>Тип</th><th>Версия</th><th>Где найдено</th></tr>"
             )
@@ -583,6 +656,56 @@ def _esc(text):
     )
 
 
+def run_cli(argv):
+    """Консольный режим: python main.py --cli [--json] [--found-only]."""
+    import json as _json
+
+    use_json = "--json" in argv
+    found_only = "--found-only" in argv or "--found" in argv
+    if "--help" in argv or "-h" in argv:
+        print("Использование: python main.py --cli [--json] [--found-only]")
+        print("  --json        вывод в формате JSON")
+        print("  --found-only  показать только найденные инструменты")
+        return 0
+
+    print("Сканирование…", file=sys.stderr)
+    results, _facts = scanner.scan(
+        progress=lambda m, f: print(f"  {m}", file=sys.stderr)
+    )
+    found = [r for r in results if r["found"]]
+    target = found if found_only else results
+
+    if use_json:
+        payload = {
+            "total": len(results),
+            "found": len(found),
+            "tools": [
+                {
+                    "name": r["name"],
+                    "vendor": r.get("vendor", ""),
+                    "kind": r.get("kind", ""),
+                    "category": r.get("category", ""),
+                    "found": r["found"],
+                    "version": r.get("version", ""),
+                    "evidence": r.get("evidence", []),
+                }
+                for r in target
+            ],
+        }
+        print(_json.dumps(payload, ensure_ascii=False, indent=2))
+    else:
+        for r in target:
+            mark = "[OK] " if r["found"] else "[-]  "
+            line = f"{mark}{r['name']}"
+            if r.get("version"):
+                line += f"  ({r['version']})"
+            if r.get("evidence"):
+                line += "  — " + "; ".join(r["evidence"])
+            print(line)
+        print(f"\nНайдено: {len(found)} из {len(results)}")
+    return 0
+
+
 def main():
     root = tk.Tk()
     App(root)
@@ -590,4 +713,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if "--cli" in sys.argv:
+        sys.exit(run_cli(sys.argv[1:]))
     main()

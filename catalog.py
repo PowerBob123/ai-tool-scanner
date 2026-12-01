@@ -26,6 +26,10 @@
     note         — дополнительное пояснение
 """
 
+# Версия каталога. Увеличивайте при изменении TOOLS/EXTRA_CLEANUP, чтобы
+# приложение могло понять, что появился более свежий каталог.
+CATALOG_VERSION = 1
+
 CATEGORIES = {
     "coding": "Агенты и помощники кода",
     "runner": "Локальные запуски моделей",
@@ -34,6 +38,7 @@ CATEGORIES = {
     "image": "Генерация изображений/видео",
     "cloud": "Облачные CLI с ИИ",
     "lib": "Библиотеки и фреймворки",
+    "models": "Локальные модели (Ollama)",
 }
 
 
@@ -1341,3 +1346,80 @@ EXTRA_CLEANUP = {
     "Jan": ["%LOCALAPPDATA%\\jan"],
     "aider": ["~/.aider.conf.yml"],
 }
+
+
+# ----------------------------------------------------------------------
+# Доступ к каталогу и (пере)загрузка (для автообновления)
+# ----------------------------------------------------------------------
+
+_current_tools = TOOLS
+_current_categories = CATEGORIES
+_current_extra_cleanup = EXTRA_CLEANUP
+_loaded_version = CATALOG_VERSION
+
+
+def get_catalog_version():
+    """Версия текущего (загруженного) каталога."""
+    return _loaded_version
+
+
+def get_tools():
+    """Текущий список инструментов (встроенный или загруженный)."""
+    return _current_tools
+
+
+def get_categories():
+    """Текущие категории."""
+    return _current_categories
+
+
+def get_extra_cleanup():
+    """Текущий словарь дополнительных «мусорных» папок."""
+    return _current_extra_cleanup
+
+
+def builtin_catalog():
+    """Встроенный каталог в виде словаря (для экспорта/фолбэка)."""
+    return {
+        "version": CATALOG_VERSION,
+        "categories": CATEGORIES,
+        "tools": TOOLS,
+        "extra_cleanup": EXTRA_CLEANUP,
+    }
+
+
+def validate_catalog(data):
+    """Проверяет структуру каталога. Возвращает (ok, error)."""
+    if not isinstance(data, dict):
+        return False, "каталог должен быть JSON-объектом"
+    tools = data.get("tools")
+    if not isinstance(tools, list) or not tools:
+        return False, "отсутствует или пуст список tools"
+    for t in tools:
+        if not isinstance(t, dict) or not t.get("name"):
+            return False, "у инструмента нет поля name"
+    if not isinstance(data.get("categories", {}), dict):
+        return False, "categories должен быть объектом"
+    if not isinstance(data.get("extra_cleanup", {}), dict):
+        return False, "extra_cleanup должен быть объектом"
+    return True, ""
+
+
+def load_catalog(data):
+    """Подменяет текущий каталог загруженным. Возвращает (ok, error)."""
+    ok, err = validate_catalog(data)
+    if not ok:
+        return False, err
+    global _current_tools, _current_categories, _current_extra_cleanup, _loaded_version
+    _current_tools = data["tools"]
+    _current_categories = dict(CATEGORIES)
+    _current_categories.update(data.get("categories", {}))
+    _current_extra_cleanup = data.get("extra_cleanup", {})
+    _loaded_version = data.get("version", _loaded_version)
+    return True, ""
+
+
+def to_json():
+    """Сериализует встроенный каталог в JSON-строку."""
+    import json
+    return json.dumps(builtin_catalog(), ensure_ascii=False, indent=2)

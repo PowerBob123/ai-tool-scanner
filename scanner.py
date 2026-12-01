@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -30,7 +31,7 @@ except Exception:  # не Windows
     winreg = None
     HAS_WINREG = False
 
-from catalog import TOOLS, CATEGORIES
+import catalog
 
 IS_WINDOWS = os.name == "nt"
 
@@ -309,6 +310,38 @@ def collect_appx():
     return pkgs
 
 
+def collect_uv_text():
+    """Возвращает текст `uv tool list` в нижнем регистре (или '')."""
+    uv = shutil.which("uv")
+    if not uv:
+        return ""
+    ok, out = run_capture([uv, "tool", "list"], timeout=20)
+    return out.lower() if ok else ""
+
+
+def collect_ollama_models():
+    """Возвращает список dict {name, size} установленных моделей Ollama."""
+    models = []
+    ollama = shutil.which("ollama")
+    if not ollama:
+        return models
+    ok, out = run_capture([ollama, "list"], timeout=20)
+    if not ok or not out:
+        return models
+    for line in out.splitlines():
+        line = line.strip()
+        if not line or line.upper().startswith("NAME"):
+            continue
+        parts = line.split()
+        if not parts:
+            continue
+        name = parts[0]
+        m = re.search(r"\d+(?:\.\d+)?\s*(?:B|KB|MB|GB|TB)\b", line, re.IGNORECASE)
+        size = m.group(0) if m else ""
+        models.append({"name": name, "size": size})
+    return models
+
+
 def collect_dirs():
     """Собирает список каталогов (в исходном регистре) по ограниченным корням."""
     collected = []
@@ -466,6 +499,12 @@ def check_tool(tool, facts):
         found = True
         evidence.append(f"chocolatey: {m}")
 
+    # 7.5 uv-инструменты
+    m = _match_substrings(facts.get("uv", ""), tool.get("exes"))
+    if m:
+        found = True
+        evidence.append(f"uv tool: {m}")
+
     # 8. Реестр установленных программ
     registry_entry = None
     for needle in tool.get("registry") or []:
@@ -583,6 +622,12 @@ def collect_facts(progress=None):
     scoop = collect_scoop_text()
     choco = collect_choco_text()
 
+    step("uv-инструменты…", 0.44)
+    uv = collect_uv_text()
+
+    step("Модели Ollama…", 0.48)
+    ollama_models = collect_ollama_models()
+
     step("Расширения VS Code…", 0.55)
     vscode_ext = collect_vscode_extensions()
 
@@ -601,6 +646,8 @@ def collect_facts(progress=None):
         "winget": winget,
         "scoop": scoop,
         "choco": choco,
+        "uv": uv,
+        "ollama_models": ollama_models,
         "vscode_ext": vscode_ext,
         "appx": appx,
         "dirs": dirs,
@@ -616,12 +663,35 @@ def scan(progress=None, progress_tool=None):
     """
     facts = collect_facts(progress)
 
+    tools = catalog.get_tools()
+    models = facts.get("ollama_models", [])
+    total = len(tools) + len(models)
+
     results = []
-    total = len(TOOLS)
-    for i, tool in enumerate(TOOLS):
+    idx = 0
+    for tool in tools:
         if progress_tool:
-            progress_tool(i, total, tool["name"])
+            progress_tool(idx, total, tool["name"])
+            idx += 1
         results.append(check_tool(tool, facts))
+
+    # Синтетические записи: локальные модели Ollama
+    for m in models:
+        if progress_tool:
+            progress_tool(idx, total, f"модель Ollama: {m['name']}")
+            idx += 1
+        results.append({
+            "name": f"Ollama: {m['name']}",
+            "vendor": "Ollama",
+            "kind": "cli",
+            "category": "models",
+            "found": True,
+            "version": m.get("size", ""),
+            "evidence": ["локальная модель Ollama"],
+            "note": "",
+            "registry_entry": None,
+            "ollama_model": m["name"],
+        })
 
     return results, facts
 

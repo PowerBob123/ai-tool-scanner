@@ -57,6 +57,20 @@ list — the tool is then picked up automatically by both the scanner and the un
 
 Extra "junk" folders for cleanup go into the `EXTRA_CLEANUP` dict of the same file.
 
+After changing `catalog.py`, regenerate the remote catalog and bump `CATALOG_VERSION`:
+
+```bat
+python -c "import catalog; open('catalog.json','w',encoding='utf-8').write(catalog.to_json())"
+```
+
+## Testing
+
+Run the test suite (no dependencies required):
+
+```bat
+python -m unittest discover -s tests -v
+```
+
 ## Guidelines
 
 - Follow **PEP 8**; files are UTF-8. Russian comments are fine.
