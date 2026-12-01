@@ -1,0 +1,21 @@
+# Кэш Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Виртуальные окружения
+.venv/
+venv/
+env/
+
+# IDE / редакторы
+.vscode/
+.idea/
+
+# Файлы ОС
+Thumbs.db
+.DS_Store
+Desktop.ini
+
+# Логи и временные файлы
+*.log
